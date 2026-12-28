@@ -233,6 +233,10 @@ function showPage(pageId) {
         loadClients();
     }
 
+if (pageId === "tasks") {
+    loadTasks();
+}
+
     if (pageId === "dashboard") {
         loadDashboard();
     }
@@ -429,5 +433,373 @@ async function deleteClient(client) {
     } catch (error) {
         console.error("Törlési hiba:", error);
         alert("Nem sikerült törölni az ügyfelet.");
+    }
+}
+
+// Feladatkezelő
+
+let allTasks = [];
+let taskClients = [];
+
+const taskPriorities = {
+    Low: "Alacsony",
+    Normal: "Normál",
+    High: "Magas"
+};
+
+const taskStatuses = {
+    Pending: "Függőben",
+    InProgress: "Folyamatban",
+    Completed: "Elkészült"
+};
+
+// Feladatok és ügyfelek betöltése
+
+async function loadTasks() {
+    try {
+        [allTasks, taskClients] = await Promise.all([
+            fetchData("tasks"),
+            fetchData("clients")
+        ]);
+
+        renderTasks();
+document.getElementById("addTaskButton").disabled = false;
+
+    } catch (error) {
+        console.error("Feladatbetöltési hiba:", error);
+        alert("Nem sikerült betölteni a feladatokat.");
+    }
+}
+
+// Feladatok megjelenítése és szűrése
+
+function renderTasks() {
+
+    const search = document.getElementById("taskSearch")
+        .value.trim().toLowerCase();
+
+    const status = document.getElementById("taskStatusFilter").value;
+
+    const priority = document.getElementById("taskPriorityFilter").value;
+
+    const filteredTasks = allTasks.filter(task => {
+
+        const client = taskClients.find(
+            client => client.id === task.clientId
+        );
+
+        const clientName = client ? client.name : "";
+
+        const matchesSearch =
+            task.title.toLowerCase().includes(search) ||
+            clientName.toLowerCase().includes(search);
+
+        const matchesStatus =
+            status === "all" || task.status === status;
+
+        const matchesPriority =
+            priority === "all" || task.priority === priority;
+
+        return matchesSearch && matchesStatus && matchesPriority;
+    });
+
+    const tableBody = document.getElementById("tasksTable");
+
+    tableBody.replaceChildren();
+
+    filteredTasks.sort(
+        (a, b) => new Date(a.dueDate) - new Date(b.dueDate)
+    );
+
+    filteredTasks.forEach(task => {
+
+        const client = taskClients.find(
+            client => client.id === task.clientId
+        );
+
+        const row = tableBody.insertRow();
+
+        const values = [
+            task.title,
+            client ? client.name : "Ismeretlen ügyfél",
+            new Date(task.dueDate).toLocaleDateString("hu-HU"),
+            taskPriorities[task.priority] || task.priority,
+            taskStatuses[task.status] || task.status
+        ];
+
+        values.forEach(value => {
+            const cell = row.insertCell();
+            cell.textContent = value;
+        });
+
+        const actionCell = row.insertCell();
+
+        const editButton = document.createElement("button");
+        editButton.className = "action-button edit-button";
+        editButton.textContent = "Szerkesztés";
+        editButton.addEventListener("click", () => {
+    editTask(task);
+});
+
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "action-button delete-button";
+        deleteButton.textContent = "Törlés";
+        deleteButton.addEventListener("click", () => {
+    deleteTask(task);
+});
+
+        actionCell.appendChild(editButton);
+        actionCell.appendChild(deleteButton);
+    });
+
+    if (filteredTasks.length === 0) {
+        const row = tableBody.insertRow();
+        const cell = row.insertCell();
+
+        cell.colSpan = 6;
+        cell.textContent = "Nincs találat.";
+    }
+
+    document.getElementById("taskCount").textContent =
+        filteredTasks.length + " feladat megjelenítve";
+}
+
+// Feladatkereső és szűrők eseménykezelése
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    document.getElementById("taskSearch")
+        .addEventListener("input", renderTasks);
+
+    document.getElementById("taskStatusFilter")
+        .addEventListener("change", renderTasks);
+
+    document.getElementById("taskPriorityFilter")
+        .addEventListener("change", renderTasks);
+
+});
+
+// Ügyfelek betöltése a feladatűrlapba
+
+function populateTaskClients() {
+
+    const select = document.getElementById("taskClient");
+
+    select.replaceChildren();
+
+    const placeholder = document.createElement("option");
+
+    placeholder.value = "";
+    placeholder.textContent = "Válassz ügyfelet!";
+
+    select.appendChild(placeholder);
+
+    taskClients.forEach(client => {
+
+        const option = document.createElement("option");
+
+        option.value = client.id;
+        option.textContent = client.name;
+
+        select.appendChild(option);
+    });
+}
+
+// Új feladat ablak megnyitása
+
+function openTaskModal() {
+
+    document.getElementById("taskForm").reset();
+
+    document.getElementById("taskId").value = "";
+
+    document.getElementById("taskModalTitle").textContent =
+        "Új feladat létrehozása";
+
+    populateTaskClients();
+
+    document.getElementById("taskModal").showModal();
+}
+
+// Feladatablak bezárása
+
+function closeTaskModal() {
+
+    document.getElementById("taskModal").close();
+}
+
+// Feladatűrlap eseménykezelői
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    document.getElementById("addTaskButton")
+        .addEventListener("click", openTaskModal);
+
+    document.getElementById("closeTaskModal")
+        .addEventListener("click", closeTaskModal);
+
+    document.getElementById("cancelTaskModal")
+        .addEventListener("click", closeTaskModal);
+
+  document.getElementById("taskForm")
+    .addEventListener("submit", saveTask);
+        
+
+});
+
+// Feladat mentése az adatbázisba
+
+async function saveTask(event) {
+
+    event.preventDefault();
+
+    const task = {
+        clientId: Number(
+            document.getElementById("taskClient").value
+        ),
+
+        title: document.getElementById("taskTitle")
+            .value.trim(),
+
+        description: document.getElementById("taskDescription")
+            .value.trim() || null,
+
+        dueDate: document.getElementById("taskDueDate").value,
+
+        priority: document.getElementById("taskPriority").value,
+
+        status: document.getElementById("taskStatus").value
+    };
+
+    if (!task.title || task.title.length > 150) {
+        alert("A feladat neve 1–150 karakter lehet!");
+        return;
+    }
+
+    if (!task.clientId || !task.dueDate) {
+        alert("Az ügyfél és a határidő megadása kötelező!");
+        return;
+    }
+
+    const submitButton = event.target.querySelector(
+        'button[type="submit"]'
+    );
+
+    submitButton.disabled = true;
+
+    try {
+
+        const taskId = document.getElementById("taskId").value;
+
+const isEditing = taskId !== "";
+
+const url = isEditing
+    ? `${API_URL}/tasks/${taskId}`
+    : `${API_URL}/tasks`;
+
+const response = await fetch(url, {
+    method: isEditing ? "PUT" : "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(task)
+        });
+
+        if (!response.ok) {
+            const errorDetails = await response.text();
+
+            throw new Error(
+                `HTTP hiba: ${response.status} - ${errorDetails}`
+            );
+        }
+
+        closeTaskModal();
+
+        await loadTasks();
+        await loadDashboard();
+
+        alert(isEditing
+    ? "A feladat sikeresen módosítva!"
+    : "A feladat sikeresen rögzítve!");
+
+    } catch (error) {
+
+        console.error("Feladatmentési hiba:", error);
+
+        alert("Nem sikerült menteni a feladatot.");
+
+    } finally {
+
+        submitButton.disabled = false;
+    }
+}
+
+// Meglévő feladat szerkesztése
+
+function editTask(task) {
+
+    document.getElementById("taskForm").reset();
+
+    populateTaskClients();
+
+    document.getElementById("taskModalTitle").textContent =
+        "Feladat szerkesztése";
+
+    document.getElementById("taskId").value = task.id;
+
+    document.getElementById("taskTitle").value = task.title;
+
+    document.getElementById("taskClient").value = task.clientId;
+
+    document.getElementById("taskDescription").value =
+        task.description || "";
+
+    document.getElementById("taskDueDate").value =
+        task.dueDate.substring(0, 10);
+
+    document.getElementById("taskPriority").value =
+        task.priority;
+
+    document.getElementById("taskStatus").value =
+        task.status;
+
+    document.getElementById("taskModal").showModal();
+}
+
+// Feladat törlése
+
+async function deleteTask(task) {
+
+    const confirmed = confirm(
+        `Biztosan törölni szeretnéd a következő feladatot?\n\n${task.title}`
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    try {
+
+        const response = await fetch(
+            `${API_URL}/tasks/${task.id}`,
+            {
+                method: "DELETE"
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(`HTTP hiba: ${response.status}`);
+        }
+
+        await loadTasks();
+        await loadDashboard();
+
+        alert("A feladat sikeresen törölve!");
+
+    } catch (error) {
+
+        console.error("Feladattörlési hiba:", error);
+
+        alert("Nem sikerült törölni a feladatot.");
     }
 }

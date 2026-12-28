@@ -128,19 +128,76 @@
         </div>
 
         <!-- Feladatok -->
-        <div id="tasks" class="page" hidden>
 
-            <header>
-                <h2>Feladatok</h2>
-                <p>Könyvelési feladatok kezelése</p>
-            </header>
+<div id="tasks" class="page" hidden>
 
-            <section class="panel">
-                <p>A feladatkezelő fejlesztés alatt áll.</p>
-            </section>
+    <header class="page-header">
+        <div>
+            <h2>Feladatok</h2>
+            <p>Könyvelési feladatok kezelése</p>
+        </div>
+
+        <button type="button" class="primary-button"
+                id="addTaskButton" disabled>
+            + Új feladat
+        </button>
+    </header>
+
+    <section class="panel">
+
+        <div class="toolbar">
+
+            <input type="search" id="taskSearch"
+                   placeholder="Keresés feladat vagy ügyfél alapján..."
+                   aria-label="Feladatok keresése">
+
+            <select id="taskStatusFilter"
+                    aria-label="Állapot szűrése">
+
+                <option value="all">Minden állapot</option>
+                <option value="Pending">Függőben</option>
+                <option value="InProgress">Folyamatban</option>
+                <option value="Completed">Elkészült</option>
+
+            </select>
+
+            <select id="taskPriorityFilter"
+                    aria-label="Prioritás szűrése">
+
+                <option value="all">Minden prioritás</option>
+                <option value="Low">Alacsony</option>
+                <option value="Normal">Normál</option>
+                <option value="High">Magas</option>
+
+            </select>
 
         </div>
 
+        <div class="table-wrapper">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Feladat</th>
+                        <th>Ügyfél</th>
+                        <th>Határidő</th>
+                        <th>Prioritás</th>
+                        <th>Állapot</th>
+                        <th>Műveletek</th>
+                    </tr>
+                </thead>
+
+                <tbody id="tasksTable"></tbody>
+
+            </table>
+
+        </div>
+
+        <p id="taskCount"></p>
+
+    </section>
+
+</div>
         <!-- Határidők -->
         <div id="deadlines" class="page" hidden>
 
@@ -158,6 +215,89 @@
     </main>
 
     <script src="js/app.js"></script>
+
+<!-- Feladat felvétele és szerkesztése -->
+
+<dialog id="taskModal" class="modal">
+
+    <div class="modal-header">
+        <h2 id="taskModalTitle">Új feladat létrehozása</h2>
+
+        <button type="button" id="closeTaskModal"
+                class="close-button">&times;</button>
+    </div>
+
+    <form id="taskForm">
+
+        <input type="hidden" id="taskId">
+
+        <div class="form-grid">
+
+            <div class="form-group full-width">
+                <label for="taskTitle">Feladat megnevezése *</label>
+
+                <input type="text" id="taskTitle" maxlength="150" required>
+            </div>
+
+            <div class="form-group full-width">
+                <label for="taskClient">Ügyfél *</label>
+
+                <select id="taskClient" required>
+                    <option value="">Válassz ügyfelet!</option>
+                </select>
+            </div>
+
+            <div class="form-group full-width">
+                <label for="taskDescription">Feladat leírása</label>
+
+                <textarea id="taskDescription" rows="4"
+                    placeholder="További információk a feladatról..."></textarea>
+            </div>
+
+            <div class="form-group full-width">
+                <label for="taskDueDate">Határidő *</label>
+
+                <input type="date" id="taskDueDate" required>
+            </div>
+
+            <div class="form-group">
+                <label for="taskPriority">Prioritás</label>
+
+                <select id="taskPriority">
+                    <option value="Low">Alacsony</option>
+                    <option value="Normal" selected>Normál</option>
+                    <option value="High">Magas</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="taskStatus">Állapot</label>
+
+                <select id="taskStatus">
+                    <option value="Pending">Függőben</option>
+                    <option value="InProgress">Folyamatban</option>
+                    <option value="Completed">Elkészült</option>
+                </select>
+            </div>
+
+        </div>
+
+        <div class="modal-footer">
+
+            <button type="button" id="cancelTaskModal"
+                    class="secondary-button">
+                Mégse
+            </button>
+
+            <button type="submit" class="primary-button">
+                Feladat mentése
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
 
 <!-- Ügyfél felvétele és szerkesztése -->
 

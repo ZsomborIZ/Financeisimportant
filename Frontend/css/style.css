@@ -475,3 +475,29 @@ button:disabled {
         flex: 1;
     }
 }
+
+/* Feladatkezelő kiegészítő formázása */
+
+.form-group textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background-color: white;
+    color: #1e293b;
+    font-size: 14px;
+    font-family: inherit;
+    resize: vertical;
+}
+
+.form-group textarea:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+#taskCount {
+    margin-top: 16px;
+    color: #64748b;
+    font-size: 14px;
+}
