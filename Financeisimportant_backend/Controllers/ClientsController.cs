@@ -238,13 +238,23 @@ namespace Financeisimportant_backend.Controllers
 
             command.Parameters.AddWithValue("@id", id);
 
-            int affectedRows = await command.ExecuteNonQueryAsync();
-
-            if (affectedRows == 0)
+            try
             {
-                return NotFound(new
+                int affectedRows = await command.ExecuteNonQueryAsync();
+
+                if (affectedRows == 0)
                 {
-                    message = "Az ügyfél nem található."
+                    return NotFound(new
+                    {
+                        message = "Az ügyfél nem található."
+                    });
+                }
+            }
+            catch (MySqlException ex) when (ex.Number == 1451)
+            {
+                return Conflict(new
+                {
+                    message = "Az ügyfél nem törölhető, mert feladatok tartoznak hozzá."
                 });
             }
 

@@ -61,3 +61,64 @@ Content-Type: application/json
 }
 
 ###
+###
+
+### Új feladat létrehozása
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{
+    "clientId": 1,
+    "title": "Áfabevallás elkészítése",
+    "description": "Decemberi áfabevallás ellenőrzése",
+    "dueDate": "2027-01-20",
+    "status": "Pending",
+    "priority": "High"
+}
+
+###
+
+### Feladat létrehozása nem létező ügyfélhez
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{
+    "clientId": 999,
+    "title": "Hibás tesztfeladat",
+    "description": "Nem létező ügyfél tesztelése",
+    "dueDate": "2027-01-20",
+    "status": "Pending",
+    "priority": "Normal"
+}
+###
+
+### Feladat módosítása és befejezése
+PUT {{baseUrl}}/api/tasks/4
+Content-Type: application/json
+
+{
+    "clientId": 1,
+    "title": "Áfabevallás elkészítése",
+    "description": "Áfabevallás elkészült és beküldve",
+    "dueDate": "2027-01-20",
+    "status": "Completed",
+    "priority": "High"
+}
+###
+
+### Módosított feladat ellenőrzése
+GET {{baseUrl}}/api/tasks/4
+Accept: application/json
+###
+
+### Feladat törlése
+DELETE {{baseUrl}}/api/tasks/4
+###
+
+### Törölt feladat ellenőrzése
+GET {{baseUrl}}/api/tasks/4
+Accept: application/json
+###
+
+### Feladatokkal rendelkező ügyfél törlése
+DELETE {{baseUrl}}/api/clients/1
