@@ -187,13 +187,17 @@ function renderClients() {
 
         editButton.className = "action-button edit-button";
         editButton.textContent = "Szerkesztés";
-        editButton.disabled = true;
+        editButton.addEventListener("click", () => {
+    editClient(client);
+});
 
         const deleteButton = document.createElement("button");
 
         deleteButton.className = "action-button delete-button";
         deleteButton.textContent = "Törlés";
-        deleteButton.disabled = true;
+        deleteButton.addEventListener("click", () => {
+    deleteClient(client);
+});
 
         actionCell.appendChild(editButton);
         actionCell.appendChild(deleteButton);
@@ -293,6 +297,9 @@ document.addEventListener("DOMContentLoaded", () => {
 async function saveClient(event) {
     event.preventDefault();
 
+    const clientId = document.getElementById("clientId").value;
+    const isEditing = clientId !== "";
+
     const client = {
         name: document.getElementById("clientName").value.trim(),
         taxNumber: document.getElementById("clientTaxNumber").value.trim() || null,
@@ -317,8 +324,12 @@ async function saveClient(event) {
     submitButton.disabled = true;
 
     try {
-        const response = await fetch(`${API_URL}/clients`, {
-            method: "POST",
+const url = isEditing
+    ? `${API_URL}/clients/${clientId}`
+    : `${API_URL}/clients`;
+
+const response = await fetch(url, {
+    method: isEditing ? "PUT" : "POST",
             headers: {
                 "Content-Type": "application/json"
             },
@@ -334,12 +345,89 @@ async function saveClient(event) {
         await loadClients();
         await loadDashboard();
 
-        alert("Az ügyfél sikeresen rögzítve!");
+        alert(isEditing
+    ? "Az ügyfél sikeresen módosítva!"
+    : "Az ügyfél sikeresen rögzítve!");
 
     } catch (error) {
         console.error("Mentési hiba:", error);
         alert("Nem sikerült menteni az ügyfelet.");
     } finally {
         submitButton.disabled = false;
+    }
+}
+
+// Meglévő ügyfél szerkesztése
+
+function editClient(client) {
+
+    document.getElementById("clientForm").reset();
+
+    document.getElementById("clientModalTitle").textContent =
+        "Ügyfél szerkesztése";
+
+    document.getElementById("clientId").value = client.id;
+
+    document.getElementById("clientName").value = client.name;
+
+    document.getElementById("clientTaxNumber").value =
+        client.taxNumber || "";
+
+    document.getElementById("clientPhone").value =
+        client.phone || "";
+
+    document.getElementById("clientEmail").value =
+        client.email || "";
+
+    document.getElementById("clientAddress").value =
+        client.address || "";
+
+    document.getElementById("clientBusinessType").value =
+        client.businessType;
+
+    document.getElementById("clientTaxType").value =
+        client.taxType;
+
+    document.getElementById("clientMonthlyFee").value =
+        client.monthlyFee;
+
+    document.getElementById("clientIsActive").checked =
+        client.isActive;
+
+    document.getElementById("clientModal").showModal();
+}
+
+// Ügyfél törlése
+
+async function deleteClient(client) {
+
+    const confirmed = confirm(
+        `Biztosan törölni szeretnéd a következő ügyfelet?\n\n${client.name}\n\nEz a művelet nem vonható vissza!`
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `${API_URL}/clients/${client.id}`,
+            {
+                method: "DELETE"
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(`HTTP hiba: ${response.status}`);
+        }
+
+        await loadClients();
+        await loadDashboard();
+
+        alert("Az ügyfél sikeresen törölve!");
+
+    } catch (error) {
+        console.error("Törlési hiba:", error);
+        alert("Nem sikerült törölni az ügyfelet.");
     }
 }
