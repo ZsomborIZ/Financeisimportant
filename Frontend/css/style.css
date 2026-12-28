@@ -501,3 +501,53 @@ button:disabled {
     color: #64748b;
     font-size: 14px;
 }
+
+/* Határidők színezése */
+
+.deadline-overdue {
+    color: #dc2626;
+    font-weight: 700;
+}
+
+.deadline-urgent {
+    color: #d97706;
+    font-weight: 700;
+}
+
+.deadline-upcoming {
+    color: #2563eb;
+    font-weight: 600;
+}
+
+.deadline-later {
+    color: #16a34a;
+    font-weight: 600;
+}
+
+/* Határidők statisztikai kártyái */
+
+#overdueCount {
+    color: #dc2626;
+}
+
+#urgentCount {
+    color: #d97706;
+}
+
+#upcomingCount {
+    color: #2563eb;
+}
+
+#laterCount {
+    color: #16a34a;
+}
+
+#deadlineCount {
+    margin-top: 16px;
+    color: #64748b;
+    font-size: 14px;
+}
+
+#deadlines .toolbar {
+    margin-top: 20px;
+}

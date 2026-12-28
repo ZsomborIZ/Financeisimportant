@@ -199,22 +199,91 @@
 
 </div>
         <!-- Határidők -->
+
         <div id="deadlines" class="page" hidden>
 
-            <header>
-                <h2>Határidők</h2>
-                <p>Közelgő könyvelési határidők</p>
-            </header>
+    <header>
+        <h2>Határidők</h2>
+        <p>Könyvelési határidők nyomon követése</p>
+    </header>
 
-            <section class="panel">
-                <p>A határidőkezelő fejlesztés alatt áll.</p>
-            </section>
+    <section class="dashboard-cards">
+
+        <article class="stat-card">
+            <h3>Lejárt határidők</h3>
+            <span id="overdueCount">–</span>
+        </article>
+
+        <article class="stat-card">
+            <h3>7 napon belül</h3>
+            <span id="urgentCount">–</span>
+        </article>
+
+        <article class="stat-card">
+            <h3>8–30 napon belül</h3>
+            <span id="upcomingCount">–</span>
+        </article>
+
+        <article class="stat-card">
+            <h3>Későbbi határidők</h3>
+            <span id="laterCount">–</span>
+        </article>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>Nyitott határidők</h2>
+
+        <div class="toolbar">
+
+            <input type="search"
+                   id="deadlineSearch"
+                   placeholder="Keresés feladat vagy ügyfél alapján..."
+                   aria-label="Határidők keresése">
+
+            <select id="deadlineFilter"
+                    aria-label="Határidők szűrése">
+
+                <option value="all">Minden határidő</option>
+                <option value="overdue">Lejárt</option>
+                <option value="urgent">7 napon belül</option>
+                <option value="upcoming">8–30 napon belül</option>
+                <option value="later">Későbbi</option>
+
+            </select>
 
         </div>
 
-    </main>
+        <div class="table-wrapper">
 
-    <script src="js/app.js"></script>
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Feladat</th>
+                        <th>Ügyfél</th>
+                        <th>Határidő</th>
+                        <th>Hátralévő idő</th>
+                        <th>Prioritás</th>
+                        <th>Állapot</th>
+                    </tr>
+                </thead>
+
+                <tbody id="deadlinesTable"></tbody>
+
+            </table>
+
+        </div>
+
+        <p id="deadlineCount"></p>
+
+    </section>
+
+</div>
+
+</main>
+
 
 <!-- Feladat felvétele és szerkesztése -->
 
@@ -409,6 +478,8 @@
     </form>
 
 </dialog>
+
+<script src="js/app.js"></script>
 
 </body>
 </html>

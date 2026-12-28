@@ -237,9 +237,9 @@ if (pageId === "tasks") {
     loadTasks();
 }
 
-    if (pageId === "dashboard") {
-        loadDashboard();
-    }
+   if (pageId === "deadlines") {
+    loadDeadlines();
+}
 }
 
 // Eseménykezelők
@@ -803,3 +803,196 @@ async function deleteTask(task) {
         alert("Nem sikerült törölni a feladatot.");
     }
 }
+
+// Határidőkezelés
+
+let deadlineTasks = [];
+
+// Hátralévő napok kiszámítása
+
+function getRemainingDays(dueDate) {
+
+    const today = new Date();
+
+    const currentDay = Date.UTC(
+        today.getFullYear(),
+        today.getMonth(),
+        today.getDate()
+    );
+
+    const dueDay = Date.parse(
+        dueDate.substring(0, 10)
+    );
+
+    return Math.round(
+        (dueDay - currentDay) / 86400000
+    );
+}
+
+// Határidők kategorizálása
+
+function getDeadlineCategory(days) {
+
+    if (days < 0) return "overdue";
+    if (days <= 7) return "urgent";
+    if (days <= 30) return "upcoming";
+
+    return "later";
+}
+
+// Határidők betöltése
+
+async function loadDeadlines() {
+
+    try {
+
+        const [clients, tasks] = await Promise.all([
+            fetchData("clients"),
+            fetchData("tasks")
+        ]);
+
+        deadlineTasks = tasks
+            .filter(task =>
+                task.status !== "Completed" && task.dueDate
+            )
+            .map(task => {
+
+                const client = clients.find(
+                    client => client.id === task.clientId
+                );
+
+                const days = getRemainingDays(task.dueDate);
+
+                return {
+                    ...task,
+                    clientName: client
+                        ? client.name
+                        : "Ismeretlen ügyfél",
+                    remainingDays: days,
+                    category: getDeadlineCategory(days)
+                };
+            })
+            .sort((a, b) =>
+                a.remainingDays - b.remainingDays
+            );
+
+        document.getElementById("overdueCount").textContent =
+            deadlineTasks.filter(t => t.category === "overdue").length;
+
+        document.getElementById("urgentCount").textContent =
+            deadlineTasks.filter(t => t.category === "urgent").length;
+
+        document.getElementById("upcomingCount").textContent =
+            deadlineTasks.filter(t => t.category === "upcoming").length;
+
+        document.getElementById("laterCount").textContent =
+            deadlineTasks.filter(t => t.category === "later").length;
+
+        renderDeadlines();
+
+    } catch (error) {
+
+        console.error("Határidőbetöltési hiba:", error);
+
+        alert("Nem sikerült betölteni a határidőket.");
+    }
+}
+
+// Határidők megjelenítése
+
+function renderDeadlines() {
+
+    const search = document.getElementById("deadlineSearch")
+        .value.trim().toLowerCase();
+
+    const filter = document.getElementById("deadlineFilter").value;
+
+    const filtered = deadlineTasks.filter(task => {
+
+        const matchesSearch =
+            task.title.toLowerCase().includes(search) ||
+            task.clientName.toLowerCase().includes(search);
+
+        const matchesCategory =
+            filter === "all" || task.category === filter;
+
+        return matchesSearch && matchesCategory;
+    });
+
+    const tableBody = document.getElementById("deadlinesTable");
+
+    tableBody.replaceChildren();
+
+    const priorities = {
+        Low: "Alacsony",
+        Normal: "Normál",
+        High: "Magas"
+    };
+
+    const statuses = {
+        Pending: "Függőben",
+        InProgress: "Folyamatban",
+        Completed: "Elkészült"
+    };
+
+    filtered.forEach(task => {
+
+        const row = tableBody.insertRow();
+
+        let remainingText;
+
+        if (task.remainingDays < 0) {
+            remainingText =
+                Math.abs(task.remainingDays) + " napja lejárt";
+        } else if (task.remainingDays === 0) {
+            remainingText = "Ma esedékes";
+        } else {
+            remainingText = task.remainingDays + " nap";
+        }
+
+        const values = [
+            task.title,
+            task.clientName,
+            new Date(task.dueDate).toLocaleDateString("hu-HU"),
+            remainingText,
+            priorities[task.priority] || task.priority,
+            statuses[task.status] || task.status
+        ];
+
+        values.forEach((value, index) => {
+
+            const cell = row.insertCell();
+
+            cell.textContent = value;
+
+            if (index === 3) {
+                cell.className =
+                    "deadline-" + task.category;
+            }
+        });
+    });
+
+    if (filtered.length === 0) {
+
+        const row = tableBody.insertRow();
+        const cell = row.insertCell();
+
+        cell.colSpan = 6;
+        cell.textContent = "Nincs találat.";
+    }
+
+    document.getElementById("deadlineCount").textContent =
+        filtered.length + " határidő megjelenítve";
+}
+
+// Határidőszűrők eseménykezelői
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    document.getElementById("deadlineSearch")
+        .addEventListener("input", renderDeadlines);
+
+    document.getElementById("deadlineFilter")
+        .addEventListener("change", renderDeadlines);
+
+});
