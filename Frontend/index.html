@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AccountFlow - Könyvelői ügyfélkezelő</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <aside class="sidebar">
+        <h1>AccountFlow</h1>
+        <p>Könyvelői ügyfélkezelő</p>
+
+        <nav>
+            <button type="button" class="active">Áttekintés</button>
+            <button type="button">Ügyfelek</button>
+            <button type="button">Feladatok</button>
+            <button type="button">Határidők</button>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <header>
+            <h2>Áttekintés</h2>
+            <p>Üdvözöl az AccountFlow!</p>
+        </header>
+
+        <section class="dashboard-cards">
+            <article class="stat-card">
+                <h3>Összes ügyfél</h3>
+                <span id="totalClients">–</span>
+            </article>
+
+            <article class="stat-card">
+                <h3>Aktív ügyfelek</h3>
+                <span id="activeClients">–</span>
+            </article>
+
+            <article class="stat-card">
+                <h3>Nyitott feladatok</h3>
+                <span id="pendingTasks">–</span>
+            </article>
+
+            <article class="stat-card">
+                <h3>Havi könyvelési díjak</h3>
+                <span id="monthlyRevenue">–</span>
+            </article>
+        </section>
+
+        <section class="panel">
+            <h2>Közelgő határidők</h2>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Feladat</th>
+                        <th>Ügyfél</th>
+                        <th>Határidő</th>
+                        <th>Prioritás</th>
+                        <th>Állapot</th>
+                    </tr>
+                </thead>
+                <tbody id="upcomingTasks">
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <script src="js/app.js"></script>
+
+</body>
+</html>
