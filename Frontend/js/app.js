@@ -102,3 +102,244 @@ async function loadDashboard() {
 }
 
 document.addEventListener("DOMContentLoaded", loadDashboard);
+
+
+// Ügyféladatok tárolása
+
+let allClients = [];
+
+// Ügyfelek betöltése
+
+async function loadClients() {
+    try {
+        allClients = await fetchData("clients");
+        renderClients();
+    } catch (error) {
+        console.error("Ügyfélbetöltési hiba:", error);
+        alert("Nem sikerült betölteni az ügyfeleket.");
+    }
+}
+
+// Ügyfelek megjelenítése és szűrése
+
+function renderClients() {
+    const search = document
+        .getElementById("clientSearch")
+        .value.trim().toLowerCase();
+
+    const status = document
+        .getElementById("clientStatusFilter").value;
+
+    const filteredClients = allClients.filter(client => {
+        const matchesSearch =
+            client.name.toLowerCase().includes(search) ||
+            (client.taxNumber || "").toLowerCase().includes(search);
+
+        const matchesStatus =
+            status === "all" ||
+            (status === "active" && client.isActive) ||
+            (status === "inactive" && !client.isActive);
+
+        return matchesSearch && matchesStatus;
+    });
+
+    const tableBody = document.getElementById("clientsTable");
+
+    tableBody.replaceChildren();
+
+    filteredClients.forEach(client => {
+        const row = tableBody.insertRow();
+
+        const values = [
+            client.name,
+            client.taxNumber || "–",
+            client.businessType,
+            client.taxType,
+            Number(client.monthlyFee || 0)
+                .toLocaleString("hu-HU") + " Ft"
+        ];
+
+        values.forEach(value => {
+            const cell = row.insertCell();
+            cell.textContent = value;
+        });
+
+        // Ügyfél állapota
+
+        const statusCell = row.insertCell();
+        const badge = document.createElement("span");
+
+        badge.className = client.isActive
+            ? "status-badge status-active"
+            : "status-badge status-inactive";
+
+        badge.textContent = client.isActive
+            ? "Aktív"
+            : "Inaktív";
+
+        statusCell.appendChild(badge);
+
+        // Műveleti gombok előkészítése
+
+        const actionCell = row.insertCell();
+
+        const editButton = document.createElement("button");
+
+        editButton.className = "action-button edit-button";
+        editButton.textContent = "Szerkesztés";
+        editButton.disabled = true;
+
+        const deleteButton = document.createElement("button");
+
+        deleteButton.className = "action-button delete-button";
+        deleteButton.textContent = "Törlés";
+        deleteButton.disabled = true;
+
+        actionCell.appendChild(editButton);
+        actionCell.appendChild(deleteButton);
+    });
+
+    if (filteredClients.length === 0) {
+        const row = tableBody.insertRow();
+        const cell = row.insertCell();
+
+        cell.colSpan = 7;
+        cell.textContent = "Nincs találat.";
+    }
+
+    document.getElementById("clientCount").textContent =
+        filteredClients.length + " ügyfél megjelenítve";
+}
+
+// Oldalak közötti navigáció
+
+function showPage(pageId) {
+    document.querySelectorAll(".page").forEach(page => {
+        page.hidden = page.id !== pageId;
+    });
+
+    document.querySelectorAll(".sidebar nav button").forEach(button => {
+        button.classList.toggle(
+            "active",
+            button.dataset.page === pageId
+        );
+    });
+
+    if (pageId === "clients") {
+        loadClients();
+    }
+
+    if (pageId === "dashboard") {
+        loadDashboard();
+    }
+}
+
+// Eseménykezelők
+
+document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".sidebar nav button[data-page]")
+        .forEach(button => {
+            button.addEventListener("click", () => {
+                showPage(button.dataset.page);
+            });
+        });
+
+    document.getElementById("clientSearch")
+        ?.addEventListener("input", renderClients);
+
+    document.getElementById("clientStatusFilter")
+        ?.addEventListener("change", renderClients);
+});
+
+// Új ügyfél felvételére szolgáló ablak
+
+function openClientModal() {
+    document.getElementById("clientForm").reset();
+
+    document.getElementById("clientId").value = "";
+
+    document.getElementById("clientModalTitle").textContent =
+        "Új ügyfél felvétele";
+
+    document.getElementById("clientModal").showModal();
+}
+
+// Felugró ablak bezárása
+
+function closeClientModal() {
+    document.getElementById("clientModal").close();
+}
+
+// Ügyfélűrlap eseménykezelői
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    document.getElementById("addClientButton")
+        .addEventListener("click", openClientModal);
+
+    document.getElementById("closeClientModal")
+        .addEventListener("click", closeClientModal);
+
+    document.getElementById("cancelClientModal")
+        .addEventListener("click", closeClientModal);
+
+    document.getElementById("clientForm")
+    .addEventListener("submit", saveClient);
+
+});
+
+// Új ügyfél mentése az adatbázisba
+
+async function saveClient(event) {
+    event.preventDefault();
+
+    const client = {
+        name: document.getElementById("clientName").value.trim(),
+        taxNumber: document.getElementById("clientTaxNumber").value.trim() || null,
+        phone: document.getElementById("clientPhone").value.trim() || null,
+        email: document.getElementById("clientEmail").value.trim() || null,
+        address: document.getElementById("clientAddress").value.trim() || null,
+        businessType: document.getElementById("clientBusinessType").value,
+        taxType: document.getElementById("clientTaxType").value,
+        monthlyFee: Number(document.getElementById("clientMonthlyFee").value),
+        isActive: document.getElementById("clientIsActive").checked
+    };
+
+    if (!client.name) {
+        alert("Az ügyfél neve kötelező!");
+        return;
+    }
+
+    const submitButton = event.target.querySelector(
+        'button[type="submit"]'
+    );
+
+    submitButton.disabled = true;
+
+    try {
+        const response = await fetch(`${API_URL}/clients`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(client)
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP hiba: ${response.status}`);
+        }
+
+        closeClientModal();
+
+        await loadClients();
+        await loadDashboard();
+
+        alert("Az ügyfél sikeresen rögzítve!");
+
+    } catch (error) {
+        console.error("Mentési hiba:", error);
+        alert("Nem sikerült menteni az ügyfelet.");
+    } finally {
+        submitButton.disabled = false;
+    }
+}

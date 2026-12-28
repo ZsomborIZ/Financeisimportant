@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="hu">
 <head>
@@ -13,61 +14,261 @@
         <p>Könyvelői ügyfélkezelő</p>
 
         <nav>
-            <button type="button" class="active">Áttekintés</button>
-            <button type="button">Ügyfelek</button>
-            <button type="button">Feladatok</button>
-            <button type="button">Határidők</button>
+            <button type="button" class="active" data-page="dashboard">Áttekintés</button>
+            <button type="button" data-page="clients">Ügyfelek</button>
+            <button type="button" data-page="tasks">Feladatok</button>
+            <button type="button" data-page="deadlines">Határidők</button>
         </nav>
     </aside>
 
     <main class="main-content">
-        <header>
-            <h2>Áttekintés</h2>
-            <p>Üdvözöl az AccountFlow!</p>
-        </header>
 
-        <section class="dashboard-cards">
-            <article class="stat-card">
-                <h3>Összes ügyfél</h3>
-                <span id="totalClients">–</span>
-            </article>
+        <!-- Áttekintés -->
+        <div id="dashboard" class="page">
 
-            <article class="stat-card">
-                <h3>Aktív ügyfelek</h3>
-                <span id="activeClients">–</span>
-            </article>
+            <header>
+                <h2>Áttekintés</h2>
+                <p>Üdvözöl az AccountFlow!</p>
+            </header>
 
-            <article class="stat-card">
-                <h3>Nyitott feladatok</h3>
-                <span id="pendingTasks">–</span>
-            </article>
+            <section class="dashboard-cards">
+                <article class="stat-card">
+                    <h3>Összes ügyfél</h3>
+                    <span id="totalClients">–</span>
+                </article>
 
-            <article class="stat-card">
-                <h3>Havi könyvelési díjak</h3>
-                <span id="monthlyRevenue">–</span>
-            </article>
-        </section>
+                <article class="stat-card">
+                    <h3>Aktív ügyfelek</h3>
+                    <span id="activeClients">–</span>
+                </article>
 
-        <section class="panel">
-            <h2>Közelgő határidők</h2>
+                <article class="stat-card">
+                    <h3>Nyitott feladatok</h3>
+                    <span id="pendingTasks">–</span>
+                </article>
 
-            <table>
-                <thead>
-                    <tr>
-                        <th>Feladat</th>
-                        <th>Ügyfél</th>
-                        <th>Határidő</th>
-                        <th>Prioritás</th>
-                        <th>Állapot</th>
-                    </tr>
-                </thead>
-                <tbody id="upcomingTasks">
-                </tbody>
-            </table>
-        </section>
+                <article class="stat-card">
+                    <h3>Havi könyvelési díjak</h3>
+                    <span id="monthlyRevenue">–</span>
+                </article>
+            </section>
+
+            <section class="panel">
+                <h2>Közelgő határidők</h2>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feladat</th>
+                            <th>Ügyfél</th>
+                            <th>Határidő</th>
+                            <th>Prioritás</th>
+                            <th>Állapot</th>
+                        </tr>
+                    </thead>
+                    <tbody id="upcomingTasks"></tbody>
+                </table>
+            </section>
+
+        </div>
+
+        <!-- Ügyfelek -->
+        <div id="clients" class="page" hidden>
+
+            <header class="page-header">
+                <div>
+                    <h2>Ügyfelek</h2>
+                    <p>Ügyfélállomány kezelése</p>
+                </div>
+
+                <button type="button" class="primary-button" id="addClientButton">
+                    + Új ügyfél
+                </button>
+            </header>
+
+            <section class="panel">
+
+                <div class="toolbar">
+                    <input
+                        type="search"
+                        id="clientSearch"
+                        placeholder="Keresés név vagy adószám alapján..."
+                        aria-label="Ügyfelek keresése"
+                    >
+
+                    <select id="clientStatusFilter" aria-label="Ügyfélállapot szűrése">
+                        <option value="all">Összes ügyfél</option>
+                        <option value="active">Aktív ügyfelek</option>
+                        <option value="inactive">Inaktív ügyfelek</option>
+                    </select>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Név</th>
+                                <th>Adószám</th>
+                                <th>Vállalkozási forma</th>
+                                <th>Adózási mód</th>
+                                <th>Havi díj</th>
+                                <th>Állapot</th>
+                                <th>Műveletek</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="clientsTable"></tbody>
+                    </table>
+                </div>
+
+                <p id="clientCount"></p>
+
+            </section>
+
+        </div>
+
+        <!-- Feladatok -->
+        <div id="tasks" class="page" hidden>
+
+            <header>
+                <h2>Feladatok</h2>
+                <p>Könyvelési feladatok kezelése</p>
+            </header>
+
+            <section class="panel">
+                <p>A feladatkezelő fejlesztés alatt áll.</p>
+            </section>
+
+        </div>
+
+        <!-- Határidők -->
+        <div id="deadlines" class="page" hidden>
+
+            <header>
+                <h2>Határidők</h2>
+                <p>Közelgő könyvelési határidők</p>
+            </header>
+
+            <section class="panel">
+                <p>A határidőkezelő fejlesztés alatt áll.</p>
+            </section>
+
+        </div>
+
     </main>
 
     <script src="js/app.js"></script>
+
+<!-- Ügyfél felvétele és szerkesztése -->
+
+<dialog id="clientModal" class="modal">
+
+    <div class="modal-header">
+        <h2 id="clientModalTitle">Új ügyfél felvétele</h2>
+        <button type="button" id="closeClientModal"
+                class="close-button">&times;</button>
+    </div>
+
+    <form id="clientForm">
+
+        <input type="hidden" id="clientId">
+
+        <div class="form-grid">
+
+            <div class="form-group full-width">
+                <label for="clientName">Ügyfél neve *</label>
+                <input type="text" id="clientName"
+                       maxlength="150" required>
+            </div>
+
+            <div class="form-group">
+                <label for="clientTaxNumber">Adószám</label>
+                <input type="text" id="clientTaxNumber"
+                       maxlength="20">
+            </div>
+
+            <div class="form-group">
+                <label for="clientPhone">Telefonszám</label>
+                <input type="tel" id="clientPhone"
+                       maxlength="30">
+            </div>
+
+            <div class="form-group full-width">
+                <label for="clientEmail">E-mail-cím</label>
+                <input type="email" id="clientEmail"
+                       maxlength="150">
+            </div>
+
+            <div class="form-group full-width">
+                <label for="clientAddress">Cím</label>
+                <input type="text" id="clientAddress"
+                       maxlength="255">
+            </div>
+
+            <div class="form-group">
+                <label for="clientBusinessType">
+                    Vállalkozási forma *
+                </label>
+
+                <select id="clientBusinessType" required>
+                    <option value="Egyéni vállalkozó">
+                        Egyéni vállalkozó
+                    </option>
+                    <option value="Kft.">Kft.</option>
+                    <option value="Bt.">Bt.</option>
+                    <option value="Őstermelő">Őstermelő</option>
+                    <option value="Egyéb">Egyéb</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="clientTaxType">Adózási mód *</label>
+
+                <select id="clientTaxType" required>
+                    <option value="Átalányadózó">
+                        Átalányadózó
+                    </option>
+                    <option value="KATA">KATA</option>
+                    <option value="VSZJA">VSZJA</option>
+                    <option value="TAO">TAO</option>
+                    <option value="KIVA">KIVA</option>
+                    <option value="Egyéb">Egyéb</option>
+                </select>
+            </div>
+
+            <div class="form-group full-width">
+                <label for="clientMonthlyFee">
+                    Havi könyvelési díj (Ft)
+                </label>
+
+                <input type="number" id="clientMonthlyFee"
+                       min="0" max="9999999999" step="1"
+                       value="0" required>
+            </div>
+
+            <div class="checkbox-group full-width">
+                <input type="checkbox" id="clientIsActive" checked>
+                <label for="clientIsActive">Aktív ügyfél</label>
+            </div>
+
+        </div>
+
+        <div class="modal-footer">
+
+            <button type="button" id="cancelClientModal"
+                    class="secondary-button">
+                Mégse
+            </button>
+
+            <button type="submit" class="primary-button">
+                Ügyfél mentése
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
 
 </body>
 </html>
