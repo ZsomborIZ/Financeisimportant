@@ -1,6 +1,63 @@
-@Financeisimportant_backend_HostAddress = http://localhost:5003
+@baseUrl = https://localhost:7123
 
-GET {{Financeisimportant_backend_HostAddress}}/weatherforecast/
+### Összes ügyfél lekérdezése
+GET {{baseUrl}}/api/clients
 Accept: application/json
+
+###
+
+### Új ügyfél létrehozása
+POST {{baseUrl}}/api/clients
+Content-Type: application/json
+
+{
+    "name": "Teszt Gábor",
+    "taxNumber": "12345678-1-05",
+    "email": "gabor@example.com",
+    "phone": "06301234567",
+    "address": "Miskolc, Teszt utca 1.",
+    "businessType": "Egyéni vállalkozó",
+    "taxType": "Átalányadózó",
+    "monthlyFee": 18000,
+    "isActive": true
+}
+
+###
+
+### Ügyfél módosítása
+PUT {{baseUrl}}/api/clients/4
+Content-Type: application/json
+
+{
+    "name": "Teszt Gábor",
+    "taxNumber": "12345678-1-05",
+    "email": "gabor@example.com",
+    "phone": "06301234567",
+    "address": "Miskolc, Teszt utca 1.",
+    "businessType": "Egyéni vállalkozó",
+    "taxType": "Átalányadózó",
+    "monthlyFee": 22000,
+    "isActive": true
+}
+
+###
+### Ügyfél törlése
+DELETE {{baseUrl}}/api/clients/4
+
+###
+###
+
+### Hibás ügyféladatok tesztelése
+POST {{baseUrl}}/api/clients
+Content-Type: application/json
+
+{
+    "name": "",
+    "email": "hibas-email",
+    "businessType": "",
+    "taxType": "",
+    "monthlyFee": -5000,
+    "isActive": true
+}
 
 ###
