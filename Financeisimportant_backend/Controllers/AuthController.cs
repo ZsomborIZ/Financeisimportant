@@ -6,6 +6,7 @@ using MySqlConnector;
 using Financeisimportant_backend.Models;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Financeisimportant_backend.Controllers
 {
@@ -28,9 +29,28 @@ namespace Financeisimportant_backend.Controllers
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting("LoginPolicy")]
         [HttpPost("login")]
         public async Task<IActionResult> Login(LoginRequest request)
         {
+
+            if (string.IsNullOrWhiteSpace(request.Username) ||
+    string.IsNullOrWhiteSpace(request.Password))
+            {
+                return BadRequest(new
+                {
+                    message = "A felhasználónév és a jelszó megadása kötelező."
+                });
+            }
+
+            if (request.Username.Length > 100 ||
+                request.Password.Length > 128)
+            {
+                return BadRequest(new
+                {
+                    message = "Érvénytelen bejelentkezési adatok."
+                });
+            }
             await using var connection =
                 new MySqlConnection(_connectionString);
 

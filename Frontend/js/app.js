@@ -62,7 +62,29 @@ document.addEventListener("DOMContentLoaded", () => {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ username, password: passwordInput.value })
             });
-            if (!response.ok) throw new Error(response.status === 401 ? "Hibás felhasználónév vagy jelszó." : `Bejelentkezési hiba: ${response.status}`);
+            if (!response.ok) {
+    switch (response.status) {
+        case 400:
+            throw new Error(
+                "Érvénytelen bejelentkezési adatok."
+            );
+
+        case 401:
+            throw new Error(
+                "Hibás felhasználónév vagy jelszó."
+            );
+
+        case 429:
+            throw new Error(
+                "Túl sok bejelentkezési próbálkozás. Kérjük, várj egy percet!"
+            );
+
+        default:
+            throw new Error(
+                "A bejelentkezés sikertelen. Próbáld újra később!"
+            );
+    }
+}
             const data = await response.json();
             if (!data.token) throw new Error("A szerver nem küldött tokent.");
             const expires = Date.parse(data.expiresAt);
