@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using MySqlConnector;
 using System.Data;
 using Microsoft.AspNetCore.Authorization;
+using System.Text.Json;
 
 namespace Financeisimportant_backend.Controllers
 {
@@ -168,57 +169,163 @@ namespace Financeisimportant_backend.Controllers
                 client);
         }
         [HttpPut("{id:int}")]
-        public async Task<IActionResult> UpdateClient(int id, Client client)
+        public async Task<IActionResult> UpdateClient(
+    int id, JsonElement client)
         {
-            if (string.IsNullOrWhiteSpace(client.Name) ||
-                string.IsNullOrWhiteSpace(client.BusinessType) ||
-                string.IsNullOrWhiteSpace(client.TaxType))
+            if (client.ValueKind != JsonValueKind.Object)
             {
                 return BadRequest(new
                 {
-                    message = "A kötelező mezők kitöltése szükséges."
+                    message = "Érvénytelen kérés."
                 });
             }
+
+            var fields = new Dictionary<string, string>(
+                StringComparer.OrdinalIgnoreCase)
+    {
+        { "name", "name" },
+        { "taxNumber", "tax_number" },
+        { "email", "email" },
+        { "phone", "phone" },
+        { "address", "address" },
+        { "businessType", "business_type" },
+        { "taxType", "tax_type" },
+        { "monthlyFee", "monthly_fee" },
+        { "isActive", "is_active" }
+    };
+
+            var updates = new List<string>();
 
             await using var connection =
                 new MySqlConnection(_connectionString);
 
-            await connection.OpenAsync();
-
-            const string query = @"
-                UPDATE clients
-                SET name = @name,
-                    tax_number = @taxNumber,
-                    email = @email,
-                    phone = @phone,
-                    address = @address,
-                    business_type = @businessType,
-                    tax_type = @taxType,
-                    monthly_fee = @monthlyFee,
-                    is_active = @isActive
-                WHERE id = @id";
-
-            await using var command =
-                new MySqlCommand(query, connection);
+            await using var command = connection.CreateCommand();
 
             command.Parameters.AddWithValue("@id", id);
-            command.Parameters.AddWithValue("@name", client.Name);
-            command.Parameters.AddWithValue("@taxNumber", client.TaxNumber);
-            command.Parameters.AddWithValue("@email", client.Email);
-            command.Parameters.AddWithValue("@phone", client.Phone);
-            command.Parameters.AddWithValue("@address", client.Address);
-            command.Parameters.AddWithValue("@businessType", client.BusinessType);
-            command.Parameters.AddWithValue("@taxType", client.TaxType);
-            command.Parameters.AddWithValue("@monthlyFee", client.MonthlyFee);
-            command.Parameters.AddWithValue("@isActive", client.IsActive);
 
-            int affectedRows = await command.ExecuteNonQueryAsync();
-
-            if (affectedRows == 0)
+            foreach (var property in client.EnumerateObject())
             {
-                return NotFound(new
+                if (!fields.TryGetValue(property.Name, out var column))
+                    continue;
+
+                object value;
+
+                if (column == "monthly_fee")
                 {
-                    message = "Az ügyfél nem található."
+                    if (property.Value.ValueKind != JsonValueKind.Number ||
+                        !property.Value.TryGetDecimal(out decimal fee) ||
+                        fee < 0 || fee > 9999999999.99m)
+                    {
+                        return BadRequest(new
+                        {
+                            message = "Érvénytelen havi könyvelési díj."
+                        });
+                    }
+
+                    value = fee;
+                }
+                else if (column == "is_active")
+                {
+                    if (property.Value.ValueKind != JsonValueKind.True &&
+                        property.Value.ValueKind != JsonValueKind.False)
+                    {
+                        return BadRequest(new
+                        {
+                            message = "Érvénytelen ügyfélállapot."
+                        });
+                    }
+
+                    value = property.Value.GetBoolean();
+                }
+                else
+                {
+                    bool required = column == "name" ||
+                                    column == "business_type" ||
+                                    column == "tax_type";
+
+                    if (property.Value.ValueKind == JsonValueKind.Null &&
+                        !required)
+                    {
+                        value = DBNull.Value;
+                    }
+                    else if (property.Value.ValueKind ==
+                             JsonValueKind.String)
+                    {
+                        string text = property.Value.GetString()!;
+
+                        if (required && string.IsNullOrWhiteSpace(text))
+                        {
+                            return BadRequest(new
+                            {
+                                message = "A kötelező mezők nem lehetnek üresek."
+                            });
+                        }
+
+                        int maxLength = column switch
+                        {
+                            "tax_number" => 20,
+                            "phone" => 30,
+                            "address" => 255,
+                            "business_type" => 100,
+                            "tax_type" => 100,
+                            _ => 150
+                        };
+
+                        if (text.Length > maxLength)
+                        {
+                            return BadRequest(new
+                            {
+                                message = "Az egyik mező értéke túl hosszú."
+                            });
+                        }
+
+                        value = text;
+                    }
+                    else
+                    {
+                        return BadRequest(new
+                        {
+                            message = "Érvénytelen mezőérték."
+                        });
+                    }
+                }
+
+                string parameter = $"@p{updates.Count}";
+
+                updates.Add($"{column} = {parameter}");
+                command.Parameters.AddWithValue(parameter, value);
+            }
+
+            if (updates.Count == 0)
+            {
+                return BadRequest(new
+                {
+                    message = "Nincs módosítandó mező."
+                });
+            }
+
+            command.CommandText =
+                $"UPDATE clients SET {string.Join(", ", updates)} WHERE id = @id";
+
+            await connection.OpenAsync();
+
+            try
+            {
+                int affectedRows = await command.ExecuteNonQueryAsync();
+
+                if (affectedRows == 0)
+                {
+                    return NotFound(new
+                    {
+                        message = "Az ügyfél nem található."
+                    });
+                }
+            }
+            catch (MySqlException ex) when (ex.Number == 1062)
+            {
+                return Conflict(new
+                {
+                    message = "Ezzel az adószámmal már létezik ügyfél."
                 });
             }
 
