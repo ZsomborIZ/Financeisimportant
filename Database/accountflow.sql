@@ -44,18 +44,8 @@ CREATE TABLE `clients` (
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `tax_number` (`tax_number`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `clients`
---
-
-LOCK TABLES `clients` WRITE;
-/*!40000 ALTER TABLE `clients` DISABLE KEYS */;
-INSERT INTO `clients` VALUES (1,'Teszt Elek',NULL,'elek@example.com',NULL,NULL,'Egyéni vállalkozó','Átalányadózó',15000.00,1,'2026-12-27 21:52:06'),(2,'Minta Anna',NULL,'anna@example.com',NULL,NULL,'Egyéni vállalkozó','KATA',12000.00,1,'2026-12-27 21:52:06'),(3,'Próba Péter',NULL,'peter@example.com',NULL,NULL,'Egyéni vállalkozó','Átalányadózó',20000.00,0,'2026-12-27 21:52:06'),(5,'Teszt Gábor','12345678-1-05','gabor@example.com','06301234567','Miskolc, Teszt utca 1.','Egyéni vállalkozó','Átalányadózó',18000.00,1,'2026-12-28 14:53:52');
-/*!40000 ALTER TABLE `clients` ENABLE KEYS */;
-UNLOCK TABLES;
 
 --
 -- Table structure for table `tasks`
@@ -77,18 +67,27 @@ CREATE TABLE `tasks` (
   PRIMARY KEY (`id`),
   KEY `fk_tasks_clients` (`client_id`),
   CONSTRAINT `fk_tasks_clients` FOREIGN KEY (`client_id`) REFERENCES `clients` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Dumping data for table `tasks`
+-- Table structure for table `users`
 --
 
-LOCK TABLES `tasks` WRITE;
-/*!40000 ALTER TABLE `tasks` DISABLE KEYS */;
-INSERT INTO `tasks` VALUES (1,1,'Negyedéves járulékbevallás','2658-as bevallás elkészítése','2027-01-12','Pending','High','2026-12-28 16:01:24',NULL),(2,2,'Havi számlák ellenőrzése','Decemberi számlák feldolgozása','2027-01-05','InProgress','Normal','2026-12-28 16:01:24',NULL),(3,1,'Könyvelési díj számlázása','Decemberi könyvelési díj','2027-01-10','Pending','Low','2026-12-28 16:01:24',NULL);
-/*!40000 ALTER TABLE `tasks` ENABLE KEYS */;
-UNLOCK TABLES;
+DROP TABLE IF EXISTS `users`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `users` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `username` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `password_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `full_name` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `username` (`username`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -99,4 +98,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-28 18:46:38
+-- Dump completed on 2026-12-29 20:30:22
