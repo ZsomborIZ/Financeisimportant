@@ -1,7 +1,93 @@
 const API_URL = "https://localhost:7123/api";
 
+// Bejelentkezés és munkamenet
+let authToken = null;
+let expirationTimer;
+let loginForm;
+let loginPanel;
+let appPanel;
+
+function logout() {
+    authToken = null;
+    clearTimeout(expirationTimer);
+    location.reload();
+}
+
+async function authenticatedFetch(url, options = {}) {
+    if (!authToken) throw new Error("Bejelentkezés szükséges.");
+    const headers = new Headers(options.headers);
+    headers.set("Authorization", `Bearer ${authToken}`);
+    const response = await fetch(url, { ...options, headers });
+    if (response.status === 401) logout();
+    return response;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    loginForm = document.getElementById("loginForm") ||
+        document.querySelector('input[type="password"]')?.closest("form");
+    if (!loginForm) {
+        console.error("A bejelentkezési űrlap nem található.");
+        return;
+    }
+    loginPanel = document.getElementById("loginScreen") ||
+        document.getElementById("loginPage") || loginForm.closest("body > div, body > section");
+    appPanel = document.getElementById("appContainer") ||
+        document.getElementById("appContent") || document.querySelector(".sidebar")?.parentElement;
+    if (!loginPanel || !appPanel || appPanel === document.body || appPanel.contains(loginForm) || loginPanel.contains(appPanel)) {
+        console.error("A bejelentkezési és alkalmazáskonténerek azonosítása sikertelen.");
+        return;
+    }
+    appPanel.hidden = true;
+    appPanel.style.display = "none";
+    loginPanel.hidden = false;
+    let logoutButton = document.getElementById("logoutButton") || document.getElementById("logoutBtn");
+    if (!logoutButton) {
+        logoutButton = document.createElement("button");
+        logoutButton.type = "button";
+        logoutButton.textContent = "Kijelentkezés";
+        document.querySelector(".sidebar nav").appendChild(logoutButton);
+    }
+    logoutButton.addEventListener("click", logout);
+    loginForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const username = (document.getElementById("loginUsername") || loginForm.querySelector('input[type="text"], input:not([type])')).value.trim();
+        const passwordInput = loginForm.querySelector('input[type="password"]');
+        const button = loginForm.querySelector('button[type="submit"]');
+        if (button) button.disabled = true;
+        const errorBox = document.getElementById("loginError");
+        if (errorBox) { errorBox.textContent = ""; errorBox.hidden = true; }
+        try {
+            const response = await fetch(`${API_URL}/auth/login`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, password: passwordInput.value })
+            });
+            if (!response.ok) throw new Error(response.status === 401 ? "Hibás felhasználónév vagy jelszó." : `Bejelentkezési hiba: ${response.status}`);
+            const data = await response.json();
+            if (!data.token) throw new Error("A szerver nem küldött tokent.");
+            const expires = Date.parse(data.expiresAt);
+            if (!Number.isFinite(expires) || expires <= Date.now()) throw new Error("Érvénytelen tokenlejárat.");
+            authToken = data.token;
+            expirationTimer = setTimeout(logout, expires - Date.now());
+            loginForm.reset();
+            loginPanel.hidden = true;
+            loginPanel.style.display = "none";
+            appPanel.hidden = false;
+            appPanel.style.removeProperty("display");
+            showPage("dashboard");
+        } catch (error) {
+            if (errorBox) { errorBox.textContent = error.message; errorBox.hidden = false; }
+            else alert(error.message);
+        } finally {
+            passwordInput.value = "";
+            if (button) button.disabled = false;
+        }
+    });
+});
+
+
 async function fetchData(endpoint) {
-    const response = await fetch(`${API_URL}/${endpoint}`);
+    const response = await authenticatedFetch(`${API_URL}/${endpoint}`);
 
     if (!response.ok) {
         throw new Error(`HTTP hiba: ${response.status}`);
@@ -101,7 +187,7 @@ async function loadDashboard() {
     }
 }
 
-document.addEventListener("DOMContentLoaded", loadDashboard);
+
 
 
 // Ügyféladatok tárolása
@@ -229,6 +315,8 @@ function showPage(pageId) {
         );
     });
 
+    if (pageId === "dashboard") loadDashboard();
+
     if (pageId === "clients") {
         loadClients();
     }
@@ -332,7 +420,7 @@ const url = isEditing
     ? `${API_URL}/clients/${clientId}`
     : `${API_URL}/clients`;
 
-const response = await fetch(url, {
+const response = await authenticatedFetch(url, {
     method: isEditing ? "PUT" : "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -414,7 +502,7 @@ async function deleteClient(client) {
     }
 
     try {
-        const response = await fetch(
+        const response = await authenticatedFetch(
             `${API_URL}/clients/${client.id}`,
             {
                 method: "DELETE"
@@ -697,7 +785,7 @@ const url = isEditing
     ? `${API_URL}/tasks/${taskId}`
     : `${API_URL}/tasks`;
 
-const response = await fetch(url, {
+const response = await authenticatedFetch(url, {
     method: isEditing ? "PUT" : "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -780,7 +868,7 @@ async function deleteTask(task) {
 
     try {
 
-        const response = await fetch(
+        const response = await authenticatedFetch(
             `${API_URL}/tasks/${task.id}`,
             {
                 method: "DELETE"

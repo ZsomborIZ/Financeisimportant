@@ -2,10 +2,12 @@
 using Microsoft.AspNetCore.Mvc;
 using MySqlConnector;
 using System.Data;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Financeisimportant_backend.Controllers
 {
     [ApiController]
+    [Authorize]
     [Route("api/[controller]")]
     public class ClientsController : ControllerBase
     {

@@ -1,10 +1,12 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using MySqlConnector;
 using Financeisimportant_backend.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Financeisimportant_backend.Controllers
 {
     [ApiController]
+    [Authorize]
     [Route("api/[controller]")]
     public class TasksController : ControllerBase
     {
